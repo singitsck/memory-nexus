@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Nexus V2 | 記憶時空樞紐</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['JetBrains Mono', 'monospace'],
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+          colors: {
+            cyber: {
+              black: '#0a0a0f',
+              dark: '#12121a',
+              panel: '#1a1a25',
+              card: '#1f1f2e',
+              border: '#2a2a3e',
+              accent: {
+                cyan: '#00f0ff',
+                purple: '#a855f7',
+                pink: '#ec4899',
+                green: '#22d3ee',
+                yellow: '#fbbf24',
+                orange: '#f97316',
+              }
+            },
+            category: {
+              fact: '#3b82f6',
+              decision: '#a855f7',
+              reflection: '#22d3ee',
+              entity: '#10b981',
+              preference: '#f59e0b',
+              other: '#6b7280',
+            }
+          },
+          animation: {
+            'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
+            'float': 'float 3s ease-in-out infinite',
+            'slide-up': 'slideUp 0.3s ease-out',
+            'fade-in': 'fadeIn 0.4s ease-out',
+            'shimmer': 'shimmer 2s linear infinite',
+          },
+          keyframes: {
+            'pulse-glow': {
+              '0%, 100%': { boxShadow: '0 0 20px rgba(0, 240, 255, 0.3)' },
+              '50%': { boxShadow: '0 0 40px rgba(0, 240, 255, 0.6)' },
+            },
+            'float': {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(20px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-200% 0' },
+              '100%': { backgroundPosition: '200% 0' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    * { scrollbar-width: thin; scrollbar-color: #2a2a3e #12121a; }
+    *::-webkit-scrollbar { width: 6px; }
+    *::-webkit-scrollbar-track { background: #12121a; }
+    *::-webkit-scrollbar-thumb { background: #2a2a3e; border-radius: 3px; }
+    *::-webkit-scrollbar-thumb:hover { background: #3a3a4e; }
+    
+    .glass-panel {
+      background: rgba(26, 26, 37, 0.8);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(42, 42, 62, 0.8);
+    }
+    
+    .cyber-gradient {
+      background: linear-gradient(135deg, #1a1a25 0%, #12121a 100%);
+    }
+    
+    .glow-text {
+      text-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+    }
+    
+    .category-fact { border-left: 3px solid #3b82f6; }
+    .category-decision { border-left: 3px solid #a855f7; }
+    .category-reflection { border-left: 3px solid #22d3ee; }
+    .category-entity { border-left: 3px solid #10b981; }
+    .category-preference { border-left: 3px solid #f59e0b; }
+    .category-other { border-left: 3px solid #6b7280; }
+    
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 40px rgba(0, 240, 255, 0.15);
+    }
+    
+    #canvas-container {
+      position: relative;
+      overflow: hidden;
+    }
+    
+    #canvas-container canvas {
+      display: block;
+    }
+    
+    .loading-spinner {
+      border: 2px solid rgba(0, 240, 255, 0.2);
+      border-top: 2px solid #00f0ff;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .tag-pill {
+      @apply px-2 py-0.5 rounded-full text-xs font-medium;
+    }
+    
+    .search-highlight {
+      background: rgba(0, 240, 255, 0.3);
+      border-radius: 2px;
+    }
+
+    /* Vector search styles */
+    .vector-search-active {
+      border-color: #a855f7 !important;
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.4) !important;
+    }
+
+    .similarity-bar {
+      background: linear-gradient(90deg, #00f0ff 0%, #a855f7 100%);
+      height: 4px;
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    /* Relation graph styles */
+    .relation-node {
+      transition: all 0.3s ease;
+    }
+    .relation-node:hover {
+      transform: scale(1.1);
+    }
+    .relation-link {
+      stroke: rgba(0, 240, 255, 0.3);
+      stroke-width: 1;
+      transition: all 0.3s ease;
+    }
+    .relation-link:hover {
+      stroke: rgba(0, 240, 255, 0.8);
+      stroke-width: 2;
+    }
+
+    /* Date picker styles */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+
+    /* Tab styles */
+    .time-filter-btn.active {
+      background: linear-gradient(135deg, #00f0ff 0%, #a855f7 100%);
+      color: #0a0a0f;
+      font-weight: 600;
+    }
+
+    /* Neural network animation */
+    .neural-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.05;
+      pointer-events: none;
+    }
+
+    .embedding-visual {
+      background: linear-gradient(90deg, 
+        #00f0ff 0%, 
+        #a855f7 25%, 
+        #ec4899 50%, 
+        #a855f7 75%, 
+        #00f0ff 100%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 3s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-cyber-black text-gray-100 font-sans min-h-screen">
+  
+  <!-- Header -->
+  <header class="glass-panel sticky top-0 z-50 border-b border-cyber-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <!-- Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyber-accent-cyan to-cyber-accent-purple flex items-center justify-center animate-pulse-glow">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight glow-text">
+              <span class="text-cyber-accent-cyan">Memory</span> <span class="text-cyber-accent-purple">Nexus</span> <span class="text-xs text-cyber-accent-cyan">V2</span>
+            </h1>
+            <p class="text-xs text-gray-500 font-mono">VECTOR EDITION • 向量記憶樞紐</p>
+          </div>
+        </div>
+        
+        <!-- Search Bar with Vector Search -->
+        <div class="flex-1 max-w-xl w-full relative">
+          <div class="relative">
+            <input 
+              type="text" 
+              id="searchInput"
+              placeholder="搜索記憶... (Ctrl+K) | 輸入後點擊 🔮 進行向量搜索"
+              class="w-full bg-cyber-panel border border-cyber-border rounded-xl px-4 py-2.5 pl-11 pr-24 text-sm focus:outline-none focus:border-cyber-accent-cyan focus:ring-1 focus:ring-cyber-accent-cyan transition-all"
+            >
+            <svg class="w-4 h-4 text-gray-500 absolute left-4 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <div id="searchLoading" class="loading-spinner absolute right-12 top-3 hidden"></div>
+            <!-- Vector Search Button -->
+            <button id="vectorSearchBtn" class="absolute right-3 top-2 p-1.5 rounded-lg bg-cyber-panel border border-cyber-border hover:border-cyber-accent-purple transition-all" title="向量搜索 (相似語義)">
+              <svg class="w-4 h-4 text-cyber-accent-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+              </svg>
+            </button>
+          </div>
+          <!-- Vector Search Status -->
+          <div id="vectorSearchStatus" class="hidden absolute -bottom-6 left-0 right-0 text-xs text-cyber-accent-purple font-mono flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyber-accent-purple animate-pulse"></span>
+            <span>正在使用 MiniMax API 進行向量化搜索...</span>
+          </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex items-center gap-2">
+          <button id="refreshBtn" class="p-2.5 rounded-xl bg-cyber-panel border border-cyber-border hover:border-cyber-accent-cyan transition-colors" title="刷新數據">
+            <svg class="w-5 h-5 text-cyber-accent-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+          <button id="addMemoryBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyber-accent-cyan to-cyber-accent-purple text-white font-medium text-sm hover:opacity-90 transition-opacity flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span class="hidden sm:inline">新增記憶</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+  
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    
+    <!-- Filters & Time Range -->
+    <div class="glass-panel rounded-2xl p-4 mb-6 space-y-4">
+      <!-- Time Range Filter -->
+      <div>
+        <label class="text-xs text-gray-500 font-mono mb-2 block flex items-center gap-2">
+          <svg class="w-3 h-3 text-cyber-accent-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          TIME RANGE 時間範圍
+        </label>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <!-- Quick Filters -->
+          <div class="flex flex-wrap gap-2" id="timeFilters">
+            <button class="time-filter-btn active px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-cyber-border text-gray-300" data-range="all">
+              全部時間
+            </button>
+            <button class="time-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-cyber-border text-gray-300 hover:border-cyber-accent-cyan" data-range="today">
+              今天
+            </button>
+            <button class="time-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-cyber-border text-gray-300 hover:border-cyber-accent-cyan" data-range="week">
+              本週
+            </button>
+            <button class="time-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-cyber-border text-gray-300 hover:border-cyber-accent-cyan" data-range="month">
+              本月
+            </button>
+            <button class="time-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-cyber-border text-gray-300 hover:border-cyber-accent-cyan" data-range="custom">
+              自定義
+            </button>
+          </div>
+          <!-- Custom Date Range -->
+          <div id="customDateRange" class="hidden flex items-center gap-2 sm:ml-auto">
+            <input type="date" id="dateStart" class="bg-cyber-panel border border-cyber-border rounded-lg px-3 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-cyber-accent-cyan">
+            <span class="text-gray-500">~</span>
+            <input type="date" id="dateEnd" class="bg-cyber-panel border border-cyber-border rounded-lg px-3 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-cyber-accent-cyan">
+            <button id="applyDateRange" class="px-3 py-1.5 rounded-lg bg-cyber-accent-cyan text-cyber-black text-xs font-medium hover:opacity-90">
+              應用
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t border-cyber-border/50 pt-4">
+        <div class="flex flex-col lg:flex-row gap-4">
+          <!-- Category Filter -->
+          <div class="flex-1">
+            <label class="text-xs text-gray-500 font-mono mb-2 block">CATEGORY 類別</label>
+            <div class="flex flex-wrap gap-2" id="categoryFilters">
+              <button class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-accent-cyan text-cyber-black" data-category="all">
+                全部
+              </button>
+              <button class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-category-fact text-category-fact hover:bg-category-fact hover:text-white" data-category="fact">
+                Fact
+              </button>
+              <button class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-category-decision text-category-decision hover:bg-category-decision hover:text-white" data-category="decision">
+                Decision
+              </button>
+              <button class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-category-reflection text-category-reflection hover:bg-category-reflection hover:text-cyber-black" data-category="reflection">
+                Reflection
+              </button>
+              <button class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-category-entity text-category-entity hover:bg-category-entity hover:text-white" data-category="entity">
+                Entity
+              </button>
+              <button class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-category-preference text-category-preference hover:bg-category-preference hover:text-cyber-black" data-category="preference">
+                Preference
+              </button>
+              <button class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyber-panel border border-category-other text-category-other hover:bg-category-other hover:text-white" data-category="other">
+                Other
+              </button>
+            </div>
+          </div>
+          
+          <!-- Scope Filter -->
+          <div class="lg:w-72">
+            <label class="text-xs text-gray-500 font-mono mb-2 block">SCOPE 範圍</label>
+            <select id="scopeFilter" class="w-full bg-cyber-panel border border-cyber-border rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-cyber-accent-cyan">
+              <option value="all">全部範圍</option>
+            </select>
+          </div>
+          
+          <!-- View Toggle -->
+          <div class="flex items-end">
+            <div class="flex bg-cyber-panel rounded-xl p-1 border border-cyber-border">
+              <button id="view2D" class="view-btn active px-4 py-2 rounded-lg text-sm font-medium transition-all bg-cyber-card text-cyber-accent-cyan flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                </svg>
+                2D
+              </button>
+              <button id="view3D" class="view-btn px-4 py-2 rounded-lg text-sm font-medium transition-all text-gray-400 hover:text-white flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                </svg>
+                3D
+              </button>
+              <button id="viewRelation" class="view-btn px-4 py-2 rounded-lg text-sm font-medium transition-all text-gray-400 hover:text-white flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                關聯
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 2D View -->
+    <div id="view2DContainer" class="space-y-6">
+      
+      <!-- Stats Panel -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-panel rounded-2xl p-4 card-hover">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-gray-500 font-mono">TOTAL</span>
+            <div class="w-2 h-2 rounded-full bg-cyber-accent-cyan animate-pulse"></div>
+          </div>
+          <div class="text-3xl font-bold text-white" id="statTotal">0</div>
+          <div class="text-xs text-gray-500 mt-1">記憶總數</div>
+        </div>
+        
+        <div class="glass-panel rounded-2xl p-4 card-hover">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-gray-500 font-mono">SCOPES</span>
+            <div class="w-2 h-2 rounded-full bg-cyber-accent-purple"></div>
+          </div>
+          <div class="text-3xl font-bold text-white" id="statScopes">0</div>
+          <div class="text-xs text-gray-500 mt-1">作用範圍</div>
+        </div>
+        
+        <div class="glass-panel rounded-2xl p-4 card-hover">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-gray-500 font-mono">IN RANGE</span>
+            <div class="w-2 h-2 rounded-full bg-cyber-accent-green"></div>
+          </div>
+          <div class="text-3xl font-bold text-white" id="statInRange">0</div>
+          <div class="text-xs text-gray-500 mt-1">時間範圍內</div>
+        </div>
+        
+        <div class="glass-panel rounded-2xl p-4 card-hover">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-gray-500 font-mono">RELATIONS</span>
+            <div class="w-2 h-2 rounded-full bg-cyber-accent-pink"></div>
+          </div>
+          <div class="text-3xl font-bold text-white" id="statRelations">0</div>
+          <div class="text-xs text-gray-500 mt-1">記憶關聯</div>
+        </div>
+      </div>
+      
+      <!-- Charts & Category Distribution -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Category Chart -->
+        <div class="glass-panel rounded-2xl p-6 lg:col-span-2">
+          <h3 class="text-sm font-semibold text-gray-300 mb-4 flex items-center gap-2">
+            <svg class="w-4 h-4 text-cyber-accent-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+            類別分佈
+          </h3>
+          <div id="categoryChart" class="h-48 flex items-end justify-around gap-2">
+            <!-- Dynamic bars -->
+          </div>
+        </div>
+        
+        <!-- Top Scopes -->
+        <div class="glass-panel rounded-2xl p-6">
+          <h3 class="text-sm font-semibold text-gray-300 mb-4 flex items-center gap-2">
+            <svg class="w-4 h-4 text-cyber-accent-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            熱門範圍
+          </h3>
+          <div id="topScopes" class="space-y-3">
+            <!-- Dynamic scope list -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Similar Memories Panel (Vector Search Results) -->
+      <div id="similarPanel" class="glass-panel rounded-2xl p-6 hidden">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold text-gray-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-cyber-accent-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+            </svg>
+            相似記憶 (向量搜索結果)
+            <span id="similarCount" class="px-2 py-0.5 bg-cyber-accent-purple/20 text-cyber-accent-purple rounded-full text-xs">0</span>
+          </h3>
+          <button id="closeSimilarPanel" class="text-gray-500 hover:text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div id="similarList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Dynamic similar memories -->
+        </div>
+      </div>
+      
+      <!-- Timeline -->
+      <div class="glass-panel rounded-2xl p-6">
+        <h3 class="text-sm font-semibold text-gray-300 mb-6 flex items-center gap-2">
+          <svg class="w-4 h-4 text-cyber-accent-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          時間線
+        </h3>
+        <div class="relative">
+          <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-gradient-to-b from-cyber-accent-cyan via-cyber-accent-purple to-transparent"></div>
+          <div id="timelineList" class="space-y-4">
+            <!-- Dynamic timeline items -->
+          </div>
+        </div>
+      </div>
+      
+      <!-- Memory Grid -->
+      <div class="glass-panel rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold text-gray-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-cyber-accent-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+            </svg>
+            記憶卡片
+            <span id="gridCount" class="px-2 py-0.5 bg-cyber-panel rounded-full text-xs text-gray-500">0</span>
+          </h3>
+          <div class="flex gap-2">
+            <button id="gridView" class="p-2 rounded-lg bg-cyber-card text-cyber-accent-cyan" title="網格視圖">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+              </svg>
+            </button>
+            <button id="listView" class="p-2 rounded-lg text-gray-500 hover:text-white" title="列表視圖">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="memoryGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Dynamic memory cards -->
+        </div>
+        <div id="loadMoreContainer" class="mt-6 text-center hidden">
+          <button id="loadMoreBtn" class="px-6 py-2 rounded-xl bg-cyber-panel border border-cyber-border hover:border-cyber-accent-cyan transition-colors text-sm">
+            加載更多
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 3D View -->
+    <div id="view3DContainer" class="hidden">
+      <div class="glass-panel rounded-2xl overflow-hidden">
+        <div id="canvas-container" class="relative h-[600px]">
+          <canvas id="memoryCanvas"></canvas>
+          
+          <!-- 3D Controls -->
+          <div class="absolute top-4 left-4 glass-panel rounded-xl p-3 space-y-2">
+            <div class="text-xs text-gray-500 font-mono">3D CONTROLS</div>
+            <div class="flex items-center gap-2 text-xs text-gray-400">
+              <span class="px-2 py-1 bg-cyber-panel rounded">拖拽</span>
+              <span>旋轉</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-gray-400">
+              <span class="px-2 py-1 bg-cyber-panel rounded">滾輪</span>
+              <span>縮放</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-gray-400">
+              <span class="px-2 py-1 bg-cyber-panel rounded">點擊</span>
+              <span>查看</span>
+            </div>
+          </div>
+          
+          <!-- Legend -->
+          <div class="absolute top-4 right-4 glass-panel rounded-xl p-3">
+            <div class="text-xs text-gray-500 font-mono mb-2">LEGEND</div>
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-[#3b82f6]"></div>
+                <span class="text-xs text-gray-400">Fact</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-[#a855f7]"></div>
+                <span class="text-xs text-gray-400">Decision</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-[#22d3ee]"></div>
+                <span class="text-xs text-gray-400">Reflection</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-[#10b981]"></div>
+                <span class="text-xs text-gray-400">Entity</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-[#f59e0b]"></div>
+                <span class="text-xs text-gray-400">Preference</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-[#6b7280]"></div>
+                <span class="text-xs text-gray-400">Other</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Selected Memory Info -->
+          <div id="selectedMemoryPanel" class="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 glass-panel rounded-xl p-4 hidden animate-slide-up">
+            <div class="flex items-start justify-between mb-2">
+              <span id="selectedCategory" class="tag-pill bg-cyber-panel text-xs"></span>
+              <button id="closeSelectedPanel" class="text-gray-500 hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+            <p id="selectedText" class="text-sm text-gray-200 mb-3 line-clamp-4"></p>
+            <div class="flex items-center justify-between text-xs text-gray-500">
+              <span id="selectedScope"></span>
+              <span id="selectedDate"></span>
+            </div>
+            <div class="mt-3 pt-3 border-t border-cyber-border space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-gray-500">重要性</span>
+                <div class="flex items-center gap-2">
+                  <div class="w-20 h-1.5 bg-cyber-panel rounded-full overflow-hidden">
+                    <div id="selectedImportanceBar" class="h-full bg-gradient-to-r from-cyber-accent-cyan to-cyber-accent-purple transition-all"></div>
+                  </div>
+                  <span id="selectedImportance" class="text-xs font-mono text-cyber-accent-cyan"></span>
+                </div>
+              </div>
+              <!-- Similar memories count in 3D view -->
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-gray-500">相似記憶</span>
+                <button id="viewSimilar3D" class="text-xs text-cyber-accent-purple hover:underline">
+                  查看相關
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relation Graph View -->
+    <div id="viewRelationContainer" class="hidden">
+      <div class="glass-panel rounded-2xl overflow-hidden">
+        <div id="relation-canvas-container" class="relative h-[600px]">
+          <svg id="relationSvg" class="w-full h-full" style="background: #0a0a0f;"></svg>
+          
+          <!-- Relation Controls -->
+          <div class="absolute top-4 left-4 glass-panel rounded-xl p-3 space-y-2 max-w-xs">
+            <div class="text-xs text-gray-500 font-mono">RELATION MAP 關聯圖</div>
+            <div class="text-xs text-gray-400">
+              可視化記憶之間的連結關係
+            </div>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <button id="resetRelationView" class="px-2 py-1 rounded bg-cyber-panel text-xs text-gray-300 hover:text-white">
+                重置視圖
+              </button>
+              <button id="addRelationBtn" class="px-2 py-1 rounded bg-cyber-accent-purple/20 text-xs text-cyber-accent-purple hover:bg-cyber-accent-purple/30">
+                + 添加關聯
+              </button>
+            </div>
+          </div>
+          
+          <!-- Selected Node Info -->
+          <div id="relationNodePanel" class="absolute bottom-4 right-4 w-72 glass-panel rounded-xl p-4 hidden animate-slide-up">
+            <div class="flex items-start justify-between mb-2">
+              <span id="relationNodeCategory" class="tag-pill bg-cyber-panel text-xs"></span>
+              <button id="closeRelationPanel" class="text-gray-500 hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+            <p id="relationNodeText" class="text-sm text-gray-200 mb-3 line-clamp-4"></p>
+            <div id="relationNodeConnections" class="space-y-2 max-h-40 overflow-y-auto">
+              <!-- Connected nodes list -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+  </main>
+  
+  <!-- Detail Modal -->
+  <div id="detailModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" id="modalBackdrop"></div>
+    <div class="relative h-full flex items-center justify-center p-4">
+      <div class="glass-panel rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-hidden animate-slide-up">
+        <div class="p-6 border-b border-cyber-border flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span id="modalCategory" class="tag-pill"></span>
+            <span id="modalScope" class="text-xs text-gray-500 font-mono"></span>
+          </div>
+          <button id="closeModal" class="p-2 rounded-lg hover:bg-cyber-panel transition-colors">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="p-6 overflow-y-auto max-h-[60vh]">
+          <p id="modalText" class="text-gray-200 leading-relaxed whitespace-pre-wrap"></p>
+          
+          <!-- Similar Memories in Detail -->
+          <div class="mt-6 pt-6 border-t border-cyber-border">
+            <h4 class="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyber-accent-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+              </svg>
+              相似記憶推薦
+            </h4>
+            <div id="modalSimilarList" class="space-y-2">
+              <!-- Dynamic similar memories -->
+            </div>
+          </div>
+
+          <!-- Relations in Detail -->
+          <div class="mt-6 pt-6 border-t border-cyber-border">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-sm font-semibold text-gray-300 flex items-center gap-2">
+                <svg class="w-4 h-4 text-cyber-accent-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                記憶關聯
+              </h4>
+              <button id="addRelationModalBtn" class="text-xs text-cyber-accent-cyan hover:underline">
+                + 添加關聯
+              </button>
+            </div>
+            <div id="modalRelationsList" class="flex flex-wrap gap-2">
+              <!-- Dynamic relations -->
+            </div>
+          </div>
+
+          <div class="mt-6 pt-6 border-t border-cyber-border">
+            <div class="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <span class="text-gray-500 block text-xs mb-1">ID</span>
+                <span id="modalId" class="font-mono text-gray-400"></span>
+              </div>
+              <div>
+                <span class="text-gray-500 block text-xs mb-1">Timestamp</span>
+                <span id="modalTimestamp" class="font-mono text-gray-400"></span>
+              </div>
+              <div>
+                <span class="text-gray-500 block text-xs mb-1">Importance</span>
+                <div class="flex items-center gap-2">
+                  <div class="w-24 h-2 bg-cyber-panel rounded-full overflow-hidden">
+                    <div id="modalImportanceBar" class="h-full bg-gradient-to-r from-cyber-accent-cyan to-cyber-accent-purple"></div>
+                  </div>
+                  <span id="modalImportance" class="font-mono text-cyber-accent-cyan"></span>
+                </div>
+              </div>
+              <div>
+                <span class="text-gray-500 block text-xs mb-1">Category</span>
+                <span id="modalCategoryText" class="text-gray-400"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="p-4 border-t border-cyber-border bg-cyber-panel/50 flex justify-end gap-2">
+          <button id="copyMemoryBtn" class="px-4 py-2 rounded-lg bg-cyber-panel border border-cyber-border hover:border-cyber-accent-cyan transition-colors text-sm flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            複製
+          </button>
+          <button id="editMemoryBtn" class="px-4 py-2 rounded-lg bg-cyber-panel border border-cyber-border hover:border-cyber-accent-purple transition-colors text-sm flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+            </svg>
+            編輯
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Add Memory Modal -->
+  <div id="addMemoryModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" id="addModalBackdrop"></div>
+    <div class="relative h-full flex items-center justify-center p-4">
+      <div class="glass-panel rounded-2xl max-w-xl w-full animate-slide-up">
+        <div class="p-6 border-b border-cyber-border flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-white">新增記憶</h3>
+          <button id="closeAddModal" class="p-2 rounded-lg hover:bg-cyber-panel transition-colors">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div>
+            <label class="text-xs text-gray-500 font-mono block mb-2">CONTENT 內容</label>
+            <textarea id="newMemoryText" rows="4" class="w-full bg-cyber-panel border border-cyber-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyber-accent-cyan resize-none" placeholder="輸入記憶內容..."></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs text-gray-500 font-mono block mb-2">CATEGORY 類別</label>
+              <select id="newMemoryCategory" class="w-full bg-cyber-panel border border-cyber-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-cyber-accent-cyan">
+                <option value="fact">Fact</option>
+                <option value="decision">Decision</option>
+                <option value="reflection">Reflection</option>
+                <option value="entity">Entity</option>
+                <option value="preference">Preference</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 font-mono block mb-2">SCOPE 範圍</label>
+              <input type="text" id="newMemoryScope" class="w-full bg-cyber-panel border border-cyber-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-cyber-accent-cyan" placeholder="default">
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-mono block mb-2">IMPORTANCE 重要性</label>
+            <input type="range" id="newMemoryImportance" min="0" max="1" step="0.1" value="0.7" class="w-full accent-cyber-accent-cyan">
+            <div class="flex justify-between text-xs text-gray-500 mt-1">
+              <span>0.0</span>
+              <span id="importanceValue" class="text-cyber-accent-cyan font-mono">0.7</span>
+              <span>1.0</span>
+            </div>
+          </div>
+        </div>
+        <div class="p-4 border-t border-cyber-border bg-cyber-panel/50 flex justify-end gap-2">
+          <button id="cancelAddBtn" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition-colors text-sm">取消</button>
+          <button id="submitAddBtn" class="px-6 py-2 rounded-lg bg-gradient-to-r from-cyber-accent-cyan to-cyber-accent-purple text-white font-medium text-sm hover:opacity-90 transition-opacity">
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Relation Modal -->
+  <div id="addRelationModal" class="fixed inset-0 z-[101] hidden">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" id="addRelationBackdrop"></div>
+    <div class="relative h-full flex items-center justify-center p-4">
+      <div class="glass-panel rounded-2xl max-w-lg w-full animate-slide-up">
+        <div class="p-6 border-b border-cyber-border flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-white">添加記憶關聯</h3>
+          <button id="closeAddRelationModal" class="p-2 rounded-lg hover:bg-cyber-panel transition-colors">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div>
+            <label class="text-xs text-gray-500 font-mono block mb-2">源記憶</label>
+            <div id="relationSourceMemory" class="p-3 bg-cyber-panel rounded-lg text-sm text-gray-300 border border-cyber-border"></div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-mono block mb-2">選擇要關聯的記憶</label>
+            <div id="relationTargetList" class="max-h-60 overflow-y-auto space-y-2">
+              <!-- Target memory list -->
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-mono block mb-2">關聯類型 (可選)</label>
+            <select id="relationType" class="w-full bg-cyber-panel border border-cyber-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-cyber-accent-cyan">
+              <option value="related">相關</option>
+              <option value="similar">相似</option>
+              <option value="parent">父級</option>
+              <option value="child">子級</option>
+              <option value="reference">引用</option>
+            </select>
+          </div>
+        </div>
+        <div class="p-4 border-t border-cyber-border bg-cyber-panel/50 flex justify-end gap-2">
+          <button id="cancelAddRelation" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition-colors text-sm">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-[200] hidden">
+    <div class="glass-panel rounded-xl px-4 py-3 flex items-center gap-3 animate-slide-up">
+      <div id="toastIcon" class="text-cyber-accent-cyan">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+      </div>
+      <span id="toastMessage" class="text-sm text-gray-200"></span>
+    </div>
+  </div>
+  
+  <script>
+    // ==========================================
+    // Memory Nexus V2 - Vector Edition
+    // ==========================================
+    
+    const APP = {
+      // Configuration
+      config: {
+        minimaxApiKey: '', // 請輸入您的 MiniMax API Key
+        minimaxApiUrl: 'https://api.minimaxi.chat/v1/embeddings',
+        embeddingModel: 'embo-01',
+      },
+
+      // Agent Identity Mapping
+      agentNames: {
+        'agent:main': '💙 雷姆 (Rem)',
+        'agent:sub': '🔧 Subagent',
+        'agent:groupbot': '🟡 拉姆 (Ram)',
+        'agent:groupchat': '💜 和泉妃愛 (Hina)',
+        'agent:roxy': '🧙‍♀️ 洛琪希 (Roxy)',
+        'agent:frontend-agent': '💻 前端開發Agent',
+        'agent:backend-agent': '⚙️ 後端開發Agent',
+        'agent:pm-agent': '📋 PM Agent',
+        'agent:qa-agent': '🧪 QA Agent',
+        'agent:innovation-agent': '💡 創新Agent',
+        'frontend': '💻 前端',
+        'backend': '⚙️ 後端',
+        'devops': '🔄 DevOps',
+        'default': '📦 默認',
+        'events': '🎯 事件',
+        'patterns': '📚 模式',
+        'cases': '📋 案例',
+        'preferences': '⚙️ 偏好',
+      },
+
+      // Get display name for agent scope
+      getAgentDisplayName(scope) {
+        return this.agentNames[scope] || `🔵 ${scope}`;
+      },
+
+      // State
+      memories: [],
+      filteredMemories: [],
+      memoryEmbeddings: {}, // Store embeddings for each memory
+      memoryRelations: {}, // Store relations: { memoryId: [relatedIds] }
+      selectedMemories: new Set(),
+      currentView: '2D',
+      filters: {
+        category: 'all',
+        scope: 'all',
+        search: '',
+        timeRange: 'all',
+        dateStart: null,
+        dateEnd: null,
+      },
+      pagination: {
+        page: 1,
+        limit: 24,
+        hasMore: true
+      },
+      currentDetailMemory: null,
+      
+      // 3D Scene
+      scene: null,
+      camera: null,
+      renderer: null,
+      controls: null,
+      instancedMeshes: {},
+      raycaster: new THREE.Raycaster(),
+      mouse: new THREE.Vector2(),
+      selectedNode: null,
+      hoveredNode: null,
+      animationId: null,
+      
+      // Relation Graph
+      relationSimulation: null,
+      relationNodes: [],
+      relationLinks: [],
+      selectedRelationNode: null,
+      
+      // Category colors
+      categoryColors: {
+        fact: 0x3b82f6,
+        decision: 0xa855f7,
+        reflection: 0x22d3ee,
+        entity: 0x10b981,
+        preference: 0xf59e0b,
+        other: 0x6b7280
+      },
+      
+      // DOM Elements cache
+      elements: {},
+      
+      // Initialize
+      init() {
+        this.cacheElements();
+        this.bindEvents();
+        this.loadMemories();
+        this.setupKeyboardShortcuts();
+        this.initializeDateInputs();
+      },
+      
+      cacheElements() {
+        this.elements = {
+          searchInput: document.getElementById('searchInput'),
+          searchLoading: document.getElementById('searchLoading'),
+          vectorSearchBtn: document.getElementById('vectorSearchBtn'),
+          vectorSearchStatus: document.getElementById('vectorSearchStatus'),
+          categoryFilters: document.getElementById('categoryFilters'),
+          scopeFilter: document.getElementById('scopeFilter'),
+          timeFilters: document.getElementById('timeFilters'),
+          customDateRange: document.getElementById('customDateRange'),
+          dateStart: document.getElementById('dateStart'),
+          dateEnd: document.getElementById('dateEnd'),
+          applyDateRange: document.getElementById('applyDateRange'),
+          view2D: document.getElementById('view2D'),
+          view3D: document.getElementById('view3D'),
+          viewRelation: document.getElementById('viewRelation'),
+          view2DContainer: document.getElementById('view2DContainer'),
+          view3DContainer: document.getElementById('view3DContainer'),
+          viewRelationContainer: document.getElementById('viewRelationContainer'),
+          memoryGrid: document.getElementById('memoryGrid'),
+          timelineList: document.getElementById('timelineList'),
+          categoryChart: document.getElementById('categoryChart'),
+          topScopes: document.getElementById('topScopes'),
+          gridCount: document.getElementById('gridCount'),
+          loadMoreContainer: document.getElementById('loadMoreContainer'),
+          loadMoreBtn: document.getElementById('loadMoreBtn'),
+          refreshBtn: document.getElementById('refreshBtn'),
+          addMemoryBtn: document.getElementById('addMemoryBtn'),
+          detailModal: document.getElementById('detailModal'),
+          modalBackdrop: document.getElementById('modalBackdrop'),
+          closeModal: document.getElementById('closeModal'),
+          addMemoryModal: document.getElementById('addMemoryModal'),
+          addModalBackdrop: document.getElementById('addModalBackdrop'),
+          closeAddModal: document.getElementById('closeAddModal'),
+          cancelAddBtn: document.getElementById('cancelAddBtn'),
+          submitAddBtn: document.getElementById('submitAddBtn'),
+          newMemoryText: document.getElementById('newMemoryText'),
+          newMemoryCategory: document.getElementById('newMemoryCategory'),
+          newMemoryScope: document.getElementById('newMemoryScope'),
+          newMemoryImportance: document.getElementById('newMemoryImportance'),
+          importanceValue: document.getElementById('importanceValue'),
+          selectedMemoryPanel: document.getElementById('selectedMemoryPanel'),
+          closeSelectedPanel: document.getElementById('closeSelectedPanel'),
+          viewSimilar3D: document.getElementById('viewSimilar3D'),
+          canvas: document.getElementById('memoryCanvas'),
+          toast: document.getElementById('toast'),
+          toastMessage: document.getElementById('toastMessage'),
+          similarPanel: document.getElementById('similarPanel'),
+          similarCount: document.getElementById('similarCount'),
+          similarList: document.getElementById('similarList'),
+          closeSimilarPanel: document.getElementById('closeSimilarPanel'),
+          modalSimilarList: document.getElementById('modalSimilarList'),
+          modalRelationsList: document.getElementById('modalRelationsList'),
+          addRelationModal: document.getElementById('addRelationModal'),
+          addRelationBackdrop: document.getElementById('addRelationBackdrop'),
+          closeAddRelationModal: document.getElementById('closeAddRelationModal'),
+          cancelAddRelation: document.getElementById('cancelAddRelation'),
+          relationSourceMemory: document.getElementById('relationSourceMemory'),
+          relationTargetList: document.getElementById('relationTargetList'),
+          relationType: document.getElementById('relationType'),
+          relationSvg: document.getElementById('relationSvg'),
+          relationNodePanel: document.getElementById('relationNodePanel'),
+          closeRelationPanel: document.getElementById('closeRelationPanel'),
+          relationNodeCategory: document.getElementById('relationNodeCategory'),
+          relationNodeText: document.getElementById('relationNodeText'),
+          relationNodeConnections: document.getElementById('relationNodeConnections'),
+          addRelationBtn: document.getElementById('addRelationBtn'),
+          addRelationModalBtn: document.getElementById('addRelationModalBtn'),
+          resetRelationView: document.getElementById('resetRelationView'),
+        };
+      },
+
+      initializeDateInputs() {
+        const today = new Date().toISOString().split('T')[0];
+        this.elements.dateEnd.value = today;
+        const lastMonth = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        this.elements.dateStart.value = lastMonth;
+      },
+      
+      // Generate mock data with more variety for time range testing
+      generateMockData() {
+        const categories = ['fact', 'decision', 'reflection', 'entity', 'preference', 'other'];
+        const scopes = ['agent:main', 'agent:groupbot', 'agent:groupchat', 'agent:roxy', 'agent:frontend-agent', 'agent:backend-agent', 'agent:pm-agent', 'agent:qa-agent', 'agent:innovation-agent'];
+        
+        const memoryTemplates = [
+          { text: "User prefers dark mode interface for all applications", category: "preference", importance: 0.8 },
+          { text: "OpenClaw gateway restart requires jiti cache clearing after TypeScript plugin modifications", category: "fact", importance: 0.9 },
+          { text: "Decided to use LanceDB for memory storage due to vector search capabilities", category: "decision", importance: 0.85 },
+          { text: "When web_search fails with auth errors, switch to web_fetch or browser tools immediately", category: "fact", importance: 0.75 },
+          { text: "Discord markdown tables are not supported - use bullet lists instead", category: "fact", importance: 0.7 },
+          { text: "User's name is singit, timezone Asia/Hong_Kong", category: "entity", importance: 0.95 },
+          { text: "Agent should respond in Chinese when user communicates in Chinese", category: "preference", importance: 0.8 },
+          { text: "Memory files are stored in ~/.openclaw/workspace-rem/memory/", category: "fact", importance: 0.7 },
+          { text: "Reflection: Previous approach to error handling was too verbose", category: "reflection", importance: 0.6 },
+          { text: "Use exec tool with background flag for long-running commands", category: "fact", importance: 0.75 },
+          { text: "Always read SKILL.md before executing complex tasks", category: "fact", importance: 0.8 },
+          { text: "Session ID format: agent:main:discord:direct:431506575836971020", category: "entity", importance: 0.5 },
+          { text: "Learned: Never use rm -rf without confirmation, use trash instead", category: "reflection", importance: 0.9 },
+          { text: "User prefers concise responses over verbose explanations", category: "preference", importance: 0.85 },
+          { text: "OpenClaw plugins allow external memory backends like LanceDB", category: "fact", importance: 0.7 },
+          { text: "MCP (Model Context Protocol) enables tool integration", category: "fact", importance: 0.65 },
+          { text: "Decision: Use Three.js r128 for 3D visualization", category: "decision", importance: 0.6 },
+          { text: "Tailwind CSS CDN provides utility classes without build step", category: "fact", importance: 0.5 },
+          { text: "Cyberpunk theme uses neon cyan (#00f0ff) and purple accents", category: "fact", importance: 0.55 },
+          { text: "InstancedMesh reduces draw calls for better 3D performance", category: "fact", importance: 0.7 },
+          { text: "Debounce search input at 300ms to reduce re-renders", category: "decision", importance: 0.65 },
+          { text: "Hong Kong banking tools discussion: SimpleFIN Bridge is paid", category: "fact", importance: 0.6 },
+          { text: "Hackathon project: Gesture recognition party game using TensorFlow.js", category: "decision", importance: 0.75 },
+          { text: "WebGPU enables compute shaders for physics simulation", category: "fact", importance: 0.7 },
+          { text: "WebRTC allows P2P collaboration without central server", category: "fact", importance: 0.65 },
+          { text: "Transformers.js runs AI models locally in browser", category: "fact", importance: 0.75 },
+          { text: "Entity: github-monitor skill tracks OpenClaw updates", category: "entity", importance: 0.6 },
+          { text: "Daily cron job checks OpenClaw project updates at 9 AM", category: "fact", importance: 0.5 },
+          { text: "Memory stats: 0 memories currently in LanceDB", category: "fact", importance: 0.4 },
+          { text: "openclaw memory-pro export outputs JSON format", category: "fact", importance: 0.6 },
+          { text: "SMART extraction uses MiniMax-M2.7 model for context understanding", category: "fact", importance: 0.65 },
+          { text: "Reflection: Initial 3D sphere had performance issues with >100 nodes", category: "reflection", importance: 0.7 },
+          { text: "Fibonacci sphere distribution evenly places nodes on surface", category: "fact", importance: 0.6 },
+          { text: "OrbitControls provides intuitive 3D camera navigation", category: "fact", importance: 0.55 },
+          { text: "Glass morphism uses backdrop-filter for frosted effect", category: "fact", importance: 0.5 },
+          { text: "JetBrains Mono font is monospace, good for code display", category: "fact", importance: 0.4 },
+          { text: "Inter font is sans-serif, optimized for UI readability", category: "fact", importance: 0.4 },
+          { text: "Memory categories: fact, decision, reflection, entity, preference, other", category: "fact", importance: 0.75 },
+          { text: "Each memory has: id, text, category, scope, importance, timestamp", category: "fact", importance: 0.8 },
+          { text: "Hybrid retrieval combines vector similarity + keyword matching", category: "fact", importance: 0.7 },
+          { text: "FTS (Full Text Search) supported in LanceDB Pro", category: "fact", importance: 0.6 },
+          { text: "Pattern: Always check memory_recall before retrying failed tools", category: "other", importance: 0.85 },
+          { text: "Event: Plugin dev discovered jiti cache clearing requirement", category: "other", importance: 0.7 },
+          // Additional memories for today
+          { text: "Today learned about MiniMax embedding API for vector search", category: "fact", importance: 0.85 },
+          { text: "Implemented time range filter for memory browsing", category: "decision", importance: 0.75 },
+          { text: "Added relation graph visualization for memory connections", category: "decision", importance: 0.8 },
+          { text: "Vector search enables semantic similarity matching", category: "fact", importance: 0.9 },
+          { text: "Memory Nexus V2 now supports cyberpunk styling with new features", category: "fact", importance: 0.7 },
+        ];
+        
+        const now = Date.now();
+        const oneDay = 24 * 60 * 60 * 1000;
+        
+        return memoryTemplates.map((template, i) => {
+          // Create a distribution: some today, some this week, some this month, some older
+          let dateOffset;
+          const rand = Math.random();
+          if (rand < 0.15) {
+            // Today
+            dateOffset = Math.random() * oneDay;
+          } else if (rand < 0.35) {
+            // This week
+            dateOffset = oneDay + Math.random() * 6 * oneDay;
+          } else if (rand < 0.6) {
+            // This month
+            dateOffset = 7 * oneDay + Math.random() * 23 * oneDay;
+          } else {
+            // Older
+            dateOffset = 30 * oneDay + Math.random() * 60 * oneDay;
+          }
+          
+          return {
+            id: `mem-${Date.now()}-${i}`,
+            text: template.text,
+            category: template.category === 'pattern' || template.category === 'events' ? 'other' : template.category,
+            scope: template.category === 'pattern' ? 'patterns' : 
+                   template.category === 'events' ? 'events' :
+                   scopes[Math.floor(Math.random() * scopes.length)],
+            importance: template.importance,
+            timestamp: new Date(now - dateOffset).toISOString(),
+            _originalCategory: template.category
+          };
+        });
+      },
+      
+      // Load memories
+      async loadMemories() {
+        this.showLoading(true);
+        
+        await new Promise(r => setTimeout(r, 800));
+        
+        this.memories = this.generateMockData();
+        
+        // Initialize some random relations
+        this.initializeRelations();
+        
+        // Pre-compute simple embeddings (simulated for demo)
+        this.initializeEmbeddings();
+        
+        this.applyFilters();
+        this.updateStats();
+        this.renderCategoryChart();
+        this.renderTopScopes();
+        this.renderTimeline();
+        this.renderMemoryGrid();
+        this.updateScopeFilter();
+        
+        this.showLoading(false);
+        this.showToast(`已加載 ${this.memories.length} 條記憶`);
+      },
+
+      initializeRelations() {
+        // Create some initial relations based on scope and category
+        this.memoryRelations = {};
+        
+        this.memories.forEach((mem, i) => {
+          this.memoryRelations[mem.id] = [];
+          
+          // Find related memories (same scope or category)
+          this.memories.forEach((other, j) => {
+            if (i !== j && (mem.scope === other.scope || mem.category === other.category)) {
+              if (Math.random() < 0.15) { // 15% chance of relation
+                this.memoryRelations[mem.id].push(other.id);
+              }
+            }
+          });
+        });
+      },
+
+      initializeEmbeddings() {
+        // Simulated embeddings - in real app, these come from MiniMax API
+        // Using a simple hash-based vector for demo purposes
+        this.memories.forEach(mem => {
+          this.memoryEmbeddings[mem.id] = this.generateSimulatedEmbedding(mem.text);
+        });
+      },
+
+      generateSimulatedEmbedding(text) {
+        // Generate a simulated 384-dimensional embedding vector
+        // In production, this would be: await this.callMiniMaxEmbedding(text)
+        const vector = [];
+        let hash = 0;
+        for (let i = 0; i < text.length; i++) {
+          hash = ((hash << 5) - hash) + text.charCodeAt(i);
+          hash = hash & hash;
+        }
+        
+        for (let i = 0; i < 384; i++) {
+          // Use hash to seed a pseudo-random but deterministic vector
+          const val = Math.sin(hash * (i + 1)) * Math.cos(hash * (i + 2));
+          vector.push(val);
+        }
+        
+        // Normalize
+        const magnitude = Math.sqrt(vector.reduce((sum, v) => sum + v * v, 0));
+        return vector.map(v => v / magnitude);
+      },
+
+      // MiniMax API Integration
+      async callMiniMaxEmbedding(text) {
+        if (!this.config.minimaxApiKey) {
+          console.warn('請在設定中輸入 MiniMax API Key');
+          return null;
+        }
+        try {
+          const response = await fetch(this.config.minimaxApiUrl, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${this.config.minimaxApiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: this.config.embeddingModel,
+              input: [text],
+              encoding_format: 'float'
+            })
+          });
+          
+          if (!response.ok) {
+            throw new Error(`API error: ${response.status}`);
+          }
+          
+          const data = await response.json();
+          return data.data[0].embedding;
+        } catch (error) {
+          console.error('MiniMax API error:', error);
+          // Fallback to simulated embedding
+          return this.generateSimulatedEmbedding(text);
+        }
+      },
+
+      // Vector Search
+      async performVectorSearch(queryText) {
+        this.elements.vectorSearchStatus.classList.remove('hidden');
+        this.elements.searchInput.classList.add('vector-search-active');
+        
+        try {
+          // Get embedding for query
+          const queryEmbedding = await this.callMiniMaxEmbedding(queryText);
+          
+          // Calculate similarities
+          const similarities = this.memories.map(mem => {
+            const memEmbedding = this.memoryEmbeddings[mem.id];
+            const similarity = this.cosineSimilarity(queryEmbedding, memEmbedding);
+            return { memory: mem, similarity };
+          });
+          
+          // Sort by similarity
+          similarities.sort((a, b) => b.similarity - a.similarity);
+          
+          // Take top results
+          const topResults = similarities.slice(0, 10);
+          
+          // Display results
+          this.displaySimilarResults(topResults);
+          
+          return topResults;
+        } catch (error) {
+          this.showToast('向量搜索失敗，使用關鍵字搜索替代', 'error');
+          return [];
+        } finally {
+          this.elements.vectorSearchStatus.classList.add('hidden');
+          this.elements.searchInput.classList.remove('vector-search-active');
+        }
+      },
+
+      cosineSimilarity(a, b) {
+        let dotProduct = 0;
+        let normA = 0;
+        let normB = 0;
+        
+        for (let i = 0; i < a.length; i++) {
+          dotProduct += a[i] * b[i];
+          normA += a[i] * a[i];
+          normB += b[i] * b[i];
+        }
+        
+        return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+      },
+
+      displaySimilarResults(results) {
+        this.elements.similarPanel.classList.remove('hidden');
+        this.elements.similarCount.textContent = results.length;
+        
+        const html = results.map(({ memory, similarity }) => {
+          const categoryColor = this.categoryColors[memory.category];
+          const hexColor = '#' + categoryColor.toString(16).padStart(6, '0');
+          const simPercent = (similarity * 100).toFixed(1);
+          
+          return `
+            <div class="glass-panel rounded-xl p-3 card-hover cursor-pointer category-${memory.category}"
+                 onclick="APP.openDetail('${memory.id}')">
+              <div class="flex items-start justify-between mb-2">
+                <span class="tag-pill text-xs" style="background: ${hexColor}20; color: ${hexColor}">
+                  ${memory.category}
+                </span>
+                <div class="flex items-center gap-1">
+                  <div class="similarity-bar" style="width: ${simPercent}px; max-width: 60px;"></div>
+                  <span class="text-xs font-mono text-cyber-accent-purple">${simPercent}%</span>
+                </div>
+              </div>
+              <p class="text-sm text-gray-300 line-clamp-2">${memory.text}</p>
+              <div class="flex items-center justify-between mt-2 text-xs text-gray-500">
+                <span>${this.getAgentDisplayName(memory.scope)}</span>
+                <span>${new Date(memory.timestamp).toLocaleDateString('zh-CN')}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+        
+        this.elements.similarList.innerHTML = html;
+        
+        // Scroll to similar panel
+        this.elements.similarPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      },
+
+      // Find similar memories for a specific memory
+      findSimilarMemories(memoryId, count = 5) {
+        const targetMem = this.memories.find(m => m.id === memoryId);
+        if (!targetMem) return [];
+        
+        const targetEmbedding = this.memoryEmbeddings[memoryId];
+        
+        const similarities = this.memories
+          .filter(m => m.id !== memoryId)
+          .map(mem => ({
+            memory: mem,
+            similarity: this.cosineSimilarity(targetEmbedding, this.memoryEmbeddings[mem.id])
+          }));
+        
+        similarities.sort((a, b) => b.similarity - a.similarity);
+        return similarities.slice(0, count);
+      },
+      
+      // Apply filters including time range
+      applyFilters() {
+        let result = [...this.memories];
+        
+        // Time range filter
+        if (this.filters.timeRange !== 'all') {
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          
+          result = result.filter(m => {
+            const memDate = new Date(m.timestamp);
+            
+            switch (this.filters.timeRange) {
+              case 'today':
+                return memDate >= today;
+              case 'week':
+                const weekAgo = new Date(today - 7 * 24 * 60 * 60 * 1000);
+                return memDate >= weekAgo;
+              case 'month':
+                const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+                return memDate >= monthAgo;
+              case 'custom':
+                if (this.filters.dateStart && this.filters.dateEnd) {
+                  const start = new Date(this.filters.dateStart);
+                  const end = new Date(this.filters.dateEnd);
+                  end.setHours(23, 59, 59);
+                  return memDate >= start && memDate <= end;
+                }
+                return true;
+              default:
+                return true;
+            }
+          });
+        }
+        
+        // Category filter
+        if (this.filters.category !== 'all') {
+          result = result.filter(m => m.category === this.filters.category);
+        }
+        
+        // Scope filter
+        if (this.filters.scope !== 'all') {
+          result = result.filter(m => m.scope === this.filters.scope);
+        }
+        
+        // Search filter (case insensitive)
+        if (this.filters.search) {
+          const searchLower = this.filters.search.toLowerCase();
+          result = result.filter(m => 
+            m.text.toLowerCase().includes(searchLower) ||
+            m.category.toLowerCase().includes(searchLower) ||
+            m.scope.toLowerCase().includes(searchLower)
+          );
+        }
+        
+        // Sort by timestamp (newest first)
+        result.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        
+        this.filteredMemories = result;
+        this.pagination.hasMore = result.length > this.pagination.page * this.pagination.limit;
+      },
+      
+      // Update statistics
+      updateStats() {
+        const total = this.memories.length;
+        const scopes = new Set(this.memories.map(m => m.scope)).size;
+        const inRange = this.filteredMemories.length;
+        
+        // Count total relations
+        const totalRelations = Object.values(this.memoryRelations)
+          .reduce((sum, rels) => sum + rels.length, 0) / 2; // Divide by 2 since relations are bidirectional
+        
+        document.getElementById('statTotal').textContent = total;
+        document.getElementById('statScopes').textContent = scopes;
+        document.getElementById('statInRange').textContent = inRange;
+        document.getElementById('statRelations').textContent = Math.floor(totalRelations);
+      },
+      
+      // Render category distribution chart
+      renderCategoryChart() {
+        const counts = {};
+        this.memories.forEach(m => {
+          counts[m.category] = (counts[m.category] || 0) + 1;
+        });
+        
+        const maxCount = Math.max(...Object.values(counts), 1);
+        const colors = {
+          fact: '#3b82f6',
+          decision: '#a855f7',
+          reflection: '#22d3ee',
+          entity: '#10b981',
+          preference: '#f59e0b',
+          other: '#6b7280'
+        };
+        
+        const html = Object.entries(counts).map(([cat, count]) => {
+          const height = (count / maxCount) * 100;
+          return `
+            <div class="flex flex-col items-center gap-2 flex-1">
+              <div class="relative w-full flex items-end justify-center" style="height: 120px;">
+                <div class="w-full max-w-[40px] rounded-t-lg transition-all duration-500 hover:opacity-80 cursor-pointer"
+                     style="height: ${height}%; background: ${colors[cat]}">
+                </div>
+              </div>
+              <span class="text-xs text-gray-500 capitalize">${cat}</span>
+              <span class="text-xs font-mono text-gray-400">${count}</span>
+            </div>
+          `;
+        }).join('');
+        
+        this.elements.categoryChart.innerHTML = html;
+      },
+      
+      // Render top scopes
+      renderTopScopes() {
+        const scopeCounts = {};
+        this.memories.forEach(m => {
+          scopeCounts[m.scope] = (scopeCounts[m.scope] || 0) + 1;
+        });
+        
+        const sorted = Object.entries(scopeCounts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5);
+        
+        const maxCount = sorted[0]?.[1] || 1;
+        
+        const html = sorted.map(([scope, count]) => `
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-400 font-mono w-24 truncate">${this.getAgentDisplayName(scope)}</span>
+            <div class="flex-1 h-2 bg-cyber-panel rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-cyber-accent-cyan to-cyber-accent-purple rounded-full transition-all duration-500"
+                   style="width: ${(count / maxCount) * 100}%"></div>
+            </div>
+            <span class="text-xs font-mono text-gray-500 w-8 text-right">${count}</span>
+          </div>
+        `).join('');
+        
+        this.elements.topScopes.innerHTML = html || '<p class="text-xs text-gray-500 text-center">無數據</p>';
+      },
+      
+      // Render timeline
+      renderTimeline() {
+        const sorted = [...this.filteredMemories]
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+          .slice(0, 10);
+        
+        const html = sorted.map((m, i) => {
+          const date = new Date(m.timestamp);
+          const dateStr = date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+          const timeStr = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+          const categoryColor = this.categoryColors[m.category];
+          const hexColor = '#' + categoryColor.toString(16).padStart(6, '0');
+          
+          return `
+            <div class="relative pl-10 py-2 group cursor-pointer" onclick="APP.openDetail('${m.id}')">
+              <div class="absolute left-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 border-cyber-border bg-cyber-dark"
+                   style="border-color: ${hexColor}; box-shadow: 0 0 10px ${hexColor}40;">
+              </div>
+              <div class="flex items-start justify-between gap-4">
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm text-gray-300 line-clamp-2 group-hover:text-cyber-accent-cyan transition-colors">
+                    ${this.highlightSearch(m.text)}
+                  </p>
+                  <div class="flex items-center gap-2 mt-1">
+                    <span class="tag-pill text-xs" style="background: ${hexColor}20; color: ${hexColor}">
+                      ${m.category}
+                    </span>
+                    <span class="text-xs text-gray-500">${this.getAgentDisplayName(m.scope)}</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-mono text-gray-400">${dateStr}</div>
+                  <div class="text-xs text-gray-600">${timeStr}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        
+        this.elements.timelineList.innerHTML = html || '<p class="text-sm text-gray-500 text-center py-8">無符合條件的記憶</p>';
+      },
+      
+      // Render memory grid
+      renderMemoryGrid() {
+        const start = 0;
+        const end = this.pagination.page * this.pagination.limit;
+        const displayMemories = this.filteredMemories.slice(start, end);
+        
+        const html = displayMemories.map(m => {
+          const date = new Date(m.timestamp);
+          const dateStr = date.toLocaleDateString('zh-CN');
+          const categoryColor = this.categoryColors[m.category];
+          const hexColor = '#' + categoryColor.toString(16).padStart(6, '0');
+          
+          return `
+            <div class="glass-panel rounded-xl p-4 card-hover cursor-pointer category-${m.category}"
+                 onclick="APP.openDetail('${m.id}')"
+                 style="background: linear-gradient(135deg, rgba(26,26,37,0.9) 0%, rgba(18,18,26,0.9) 100%);">
+              <div class="flex items-start justify-between mb-3">
+                <span class="tag-pill text-xs" style="background: ${hexColor}20; color: ${hexColor}">
+                  ${m.category}
+                </span>
+                <span class="text-xs text-gray-500 font-mono">${dateStr}</span>
+              </div>
+              <p class="text-sm text-gray-300 line-clamp-3 mb-3">${this.highlightSearch(m.text)}</p>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-gray-500">${this.getAgentDisplayName(m.scope)}</span>
+                <div class="flex items-center gap-1">
+                  <div class="w-16 h-1 bg-cyber-panel rounded-full overflow-hidden">
+                    <div class="h-full rounded-full" style="width: ${m.importance * 100}%; background: ${hexColor}"></div>
+                  </div>
+                  <span class="text-xs font-mono text-gray-400">${(m.importance * 100).toFixed(0)}%</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        
+        this.elements.memoryGrid.innerHTML = html || '<p class="text-sm text-gray-500 text-center py-8 col-span-full">無符合條件的記憶</p>';
+        this.elements.gridCount.textContent = this.filteredMemories.length;
+        
+        if (this.pagination.hasMore && this.filteredMemories.length > this.pagination.limit) {
+          this.elements.loadMoreContainer.classList.remove('hidden');
+        } else {
+          this.elements.loadMoreContainer.classList.add('hidden');
+        }
+      },
+      
+      // Highlight search terms
+      highlightSearch(text) {
+        if (!this.filters.search) return text;
+        const searchLower = this.filters.search.toLowerCase();
+        const regex = new RegExp(`(${searchLower})`, 'gi');
+        return text.replace(regex, '<span class="search-highlight">$1</span>');
+      },
+      
+      // Update scope filter dropdown
+      updateScopeFilter() {
+        const scopes = [...new Set(this.memories.map(m => m.scope))].sort();
+        const currentValue = this.elements.scopeFilter.value;
+        
+        let html = '<option value="all">全部範圍</option>';
+        scopes.forEach(scope => {
+          const count = this.memories.filter(m => m.scope === scope).length;
+          html += `<option value="${scope}">${this.getAgentDisplayName(scope)} (${count})</option>`;
+        });
+        
+        this.elements.scopeFilter.innerHTML = html;
+        this.elements.scopeFilter.value = currentValue;
+      },
+      
+      // Bind events
+      bindEvents() {
+        // Search with debounce
+        let searchTimeout;
+        this.elements.searchInput.addEventListener('input', (e) => {
+          this.elements.searchLoading.classList.remove('hidden');
+          clearTimeout(searchTimeout);
+          searchTimeout = setTimeout(() => {
+            this.filters.search = e.target.value;
+            this.pagination.page = 1;
+            this.applyFilters();
+            this.renderTimeline();
+            this.renderMemoryGrid();
+            this.elements.searchLoading.classList.add('hidden');
+          }, 300);
+        });
+
+        // Vector search button
+        this.elements.vectorSearchBtn.addEventListener('click', async () => {
+          const query = this.elements.searchInput.value.trim();
+          if (!query) {
+            this.showToast('請先輸入搜索內容', 'error');
+            return;
+          }
+          await this.performVectorSearch(query);
+        });
+
+        // Close similar panel
+        this.elements.closeSimilarPanel.addEventListener('click', () => {
+          this.elements.similarPanel.classList.add('hidden');
+        });
+
+        // Time range filters
+        this.elements.timeFilters.addEventListener('click', (e) => {
+          const btn = e.target.closest('.time-filter-btn');
+          if (!btn) return;
+          
+          document.querySelectorAll('.time-filter-btn').forEach(b => {
+            b.classList.remove('active');
+          });
+          btn.classList.add('active');
+          
+          const range = btn.dataset.range;
+          this.filters.timeRange = range;
+          
+          if (range === 'custom') {
+            this.elements.customDateRange.classList.remove('hidden');
+          } else {
+            this.elements.customDateRange.classList.add('hidden');
+          }
+          
+          this.pagination.page = 1;
+          this.applyFilters();
+          this.renderTimeline();
+          this.renderMemoryGrid();
+          this.updateStats();
+        });
+
+        // Apply custom date range
+        this.elements.applyDateRange.addEventListener('click', () => {
+          this.filters.dateStart = this.elements.dateStart.value;
+          this.filters.dateEnd = this.elements.dateEnd.value;
+          this.pagination.page = 1;
+          this.applyFilters();
+          this.renderTimeline();
+          this.renderMemoryGrid();
+          this.updateStats();
+          this.showToast('已應用自定義時間範圍');
+        });
+        
+        // Category filters
+        this.elements.categoryFilters.addEventListener('click', (e) => {
+          const btn = e.target.closest('.filter-btn');
+          if (!btn) return;
+          
+          document.querySelectorAll('#categoryFilters .filter-btn').forEach(b => {
+            b.classList.remove('active', 'bg-cyber-accent-cyan', 'text-cyber-black');
+            b.classList.add('bg-cyber-panel', 'text-gray-400');
+          });
+          btn.classList.add('active', 'bg-cyber-accent-cyan', 'text-cyber-black');
+          btn.classList.remove('bg-cyber-panel', 'text-gray-400');
+          
+          this.filters.category = btn.dataset.category;
+          this.pagination.page = 1;
+          this.applyFilters();
+          this.renderTimeline();
+          this.renderMemoryGrid();
+          
+          if (this.currentView === '3D') {
+            this.update3DScene();
+          } else if (this.currentView === 'relation') {
+            this.renderRelationGraph();
+          }
+        });
+        
+        // Scope filter
+        this.elements.scopeFilter.addEventListener('change', (e) => {
+          this.filters.scope = e.target.value;
+          this.pagination.page = 1;
+          this.applyFilters();
+          this.renderTimeline();
+          this.renderMemoryGrid();
+          
+          if (this.currentView === '3D') {
+            this.update3DScene();
+          } else if (this.currentView === 'relation') {
+            this.renderRelationGraph();
+          }
+        });
+        
+        // View toggle
+        this.elements.view2D.addEventListener('click', () => this.switchView('2D'));
+        this.elements.view3D.addEventListener('click', () => this.switchView('3D'));
+        this.elements.viewRelation.addEventListener('click', () => this.switchView('relation'));
+        
+        // Load more
+        this.elements.loadMoreBtn.addEventListener('click', () => {
+          this.pagination.page++;
+          this.renderMemoryGrid();
+        });
+        
+        // Refresh
+        this.elements.refreshBtn.addEventListener('click', () => {
+          this.loadMemories();
+        });
+        
+        // Add memory modal
+        this.elements.addMemoryBtn.addEventListener('click', () => {
+          this.elements.addMemoryModal.classList.remove('hidden');
+        });
+        
+        this.elements.closeAddModal.addEventListener('click', () => {
+          this.elements.addMemoryModal.classList.add('hidden');
+        });
+        
+        this.elements.addModalBackdrop.addEventListener('click', () => {
+          this.elements.addMemoryModal.classList.add('hidden');
+        });
+        
+        this.elements.cancelAddBtn.addEventListener('click', () => {
+          this.elements.addMemoryModal.classList.add('hidden');
+        });
+        
+        // Importance slider
+        this.elements.newMemoryImportance.addEventListener('input', (e) => {
+          this.elements.importanceValue.textContent = e.target.value;
+        });
+        
+        // Submit new memory
+        this.elements.submitAddBtn.addEventListener('click', () => {
+          this.addNewMemory();
+        });
+        
+        // Close detail modal
+        this.elements.closeModal.addEventListener('click', () => {
+          this.elements.detailModal.classList.add('hidden');
+        });
+        
+        this.elements.modalBackdrop.addEventListener('click', () => {
+          this.elements.detailModal.classList.add('hidden');
+        });
+        
+        // Close 3D selected panel
+        this.elements.closeSelectedPanel.addEventListener('click', () => {
+          this.elements.selectedMemoryPanel.classList.add('hidden');
+          this.selectedNode = null;
+        });
+
+        // View similar from 3D panel
+        this.elements.viewSimilar3D.addEventListener('click', () => {
+          if (this.selectedNode) {
+            const similar = this.findSimilarMemories(this.selectedNode.id, 5);
+            this.displaySimilarResults(similar);
+          }
+        });
+
+        // Relation graph controls
+        this.elements.resetRelationView.addEventListener('click', () => {
+          this.renderRelationGraph();
+        });
+
+        this.elements.closeRelationPanel.addEventListener('click', () => {
+          this.elements.relationNodePanel.classList.add('hidden');
+        });
+
+        this.elements.addRelationBtn.addEventListener('click', () => {
+          this.openAddRelationModal();
+        });
+
+        this.elements.addRelationModalBtn.addEventListener('click', () => {
+          this.openAddRelationModal();
+        });
+
+        this.elements.closeAddRelationModal.addEventListener('click', () => {
+          this.elements.addRelationModal.classList.add('hidden');
+        });
+
+        this.elements.addRelationBackdrop.addEventListener('click', () => {
+          this.elements.addRelationModal.classList.add('hidden');
+        });
+
+        this.elements.cancelAddRelation.addEventListener('click', () => {
+          this.elements.addRelationModal.classList.add('hidden');
+        });
+        
+        // Window resize
+        window.addEventListener('resize', () => {
+          if (this.currentView === '3D' && this.camera && this.renderer) {
+            const container = document.getElementById('canvas-container');
+            this.camera.aspect = container.clientWidth / container.clientHeight;
+            this.camera.updateProjectionMatrix();
+            this.renderer.setSize(container.clientWidth, container.clientHeight);
+          } else if (this.currentView === 'relation') {
+            this.renderRelationGraph();
+          }
+        });
+      },
+      
+      // Setup keyboard shortcuts
+      setupKeyboardShortcuts() {
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+            e.preventDefault();
+            this.elements.searchInput.focus();
+          }
+          
+          if (e.key === 'Escape') {
+            this.elements.detailModal.classList.add('hidden');
+            this.elements.addMemoryModal.classList.add('hidden');
+            this.elements.addRelationModal.classList.add('hidden');
+          }
+        });
+      },
+      
+      // Switch between views
+      switchView(view) {
+        this.currentView = view;
+        
+        // Reset all view buttons
+        [this.elements.view2D, this.elements.view3D, this.elements.viewRelation].forEach(btn => {
+          btn.classList.remove('active', 'bg-cyber-card', 'text-cyber-accent-cyan');
+          btn.classList.add('text-gray-400');
+        });
+        
+        // Hide all containers
+        this.elements.view2DContainer.classList.add('hidden');
+        this.elements.view3DContainer.classList.add('hidden');
+        this.elements.viewRelationContainer.classList.add('hidden');
+        
+        // Stop 3D animation
+        if (this.animationId) {
+          cancelAnimationFrame(this.animationId);
+          this.animationId = null;
+        }
+        
+        if (view === '2D') {
+          this.elements.view2DContainer.classList.remove('hidden');
+          this.elements.view2D.classList.add('active', 'bg-cyber-card', 'text-cyber-accent-cyan');
+          this.elements.view2D.classList.remove('text-gray-400');
+        } else if (view === '3D') {
+          this.elements.view3DContainer.classList.remove('hidden');
+          this.elements.view3D.classList.add('active', 'bg-cyber-card', 'text-cyber-accent-cyan');
+          this.elements.view3D.classList.remove('text-gray-400');
+          this.init3DScene();
+        } else if (view === 'relation') {
+          this.elements.viewRelationContainer.classList.remove('hidden');
+          this.elements.viewRelation.classList.add('active', 'bg-cyber-card', 'text-cyber-accent-cyan');
+          this.elements.viewRelation.classList.remove('text-gray-400');
+          this.renderRelationGraph();
+        }
+      },
+
+      // ==========================================
+      // Relation Graph
+      // ==========================================
+      
+      renderRelationGraph() {
+        const svg = this.elements.relationSvg;
+        const container = document.getElementById('relation-canvas-container');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        
+        // Filter memories for graph
+        const graphMemories = this.filteredMemories.length > 0 
+          ? this.filteredMemories 
+          : this.memories;
+        
+        if (graphMemories.length === 0) {
+          svg.innerHTML = '<text x="50%" y="50%" text-anchor="middle" fill="#666" font-size="14">無記憶可顯示</text>';
+          return;
+        }
+        
+        // Create nodes and links
+        this.relationNodes = graphMemories.map((mem, i) => ({
+          id: mem.id,
+          memory: mem,
+          x: width / 2 + (Math.random() - 0.5) * width * 0.6,
+          y: height / 2 + (Math.random() - 0.5) * height * 0.6,
+          vx: 0,
+          vy: 0
+        }));
+        
+        const nodeMap = {};
+        this.relationNodes.forEach(n => nodeMap[n.id] = n);
+        
+        this.relationLinks = [];
+        graphMemories.forEach(mem => {
+          const rels = this.memoryRelations[mem.id] || [];
+          rels.forEach(targetId => {
+            if (nodeMap[targetId]) {
+              // Avoid duplicates
+              const exists = this.relationLinks.some(l => 
+                (l.source === mem.id && l.target === targetId) ||
+                (l.source === targetId && l.target === mem.id)
+              );
+              if (!exists) {
+                this.relationLinks.push({
+                  source: mem.id,
+                  target: targetId,
+                  sourceNode: nodeMap[mem.id],
+                  targetNode: nodeMap[targetId]
+                });
+              }
+            }
+          });
+        });
+        
+        // Simple force simulation
+        this.runForceSimulation(width, height);
+        
+        // Render SVG
+        this.drawRelationGraph();
+      },
+      
+      runForceSimulation(width, height) {
+        const iterations = 100;
+        const centerForce = 0.01;
+        const repelForce = 200;
+        const linkDistance = 100;
+        const linkForce = 0.05;
+        
+        for (let iter = 0; iter < iterations; iter++) {
+          // Repulsion
+          for (let i = 0; i < this.relationNodes.length; i++) {
+            for (let j = i + 1; j < this.relationNodes.length; j++) {
+              const n1 = this.relationNodes[i];
+              const n2 = this.relationNodes[j];
+              const dx = n2.x - n1.x;
+              const dy = n2.y - n1.y;
+              const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+              const force = repelForce / (dist * dist);
+              const fx = (dx / dist) * force;
+              const fy = (dy / dist) * force;
+              
+              n1.vx -= fx;
+              n1.vy -= fy;
+              n2.vx += fx;
+              n2.vy += fy;
+            }
+          }
+          
+          // Link attraction
+          this.relationLinks.forEach(link => {
+            const dx = link.targetNode.x - link.sourceNode.x;
+            const dy = link.targetNode.y - link.sourceNode.y;
+            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+            const force = (dist - linkDistance) * linkForce;
+            const fx = (dx / dist) * force;
+            const fy = (dy / dist) * force;
+            
+            link.sourceNode.vx += fx;
+            link.sourceNode.vy += fy;
+            link.targetNode.vx -= fx;
+            link.targetNode.vy -= fy;
+          });
+          
+          // Center gravity
+          this.relationNodes.forEach(n => {
+            n.vx += (width / 2 - n.x) * centerForce;
+            n.vy += (height / 2 - n.y) * centerForce;
+            
+            // Apply velocity with damping
+            n.x += n.vx * 0.5;
+            n.y += n.vy * 0.5;
+            n.vx *= 0.9;
+            n.vy *= 0.9;
+            
+            // Boundaries
+            n.x = Math.max(30, Math.min(width - 30, n.x));
+            n.y = Math.max(30, Math.min(height - 30, n.y));
+          });
+        }
+      },
+      
+      drawRelationGraph() {
+        const svg = this.elements.relationSvg;
+        
+        let html = '';
+        
+        // Draw links
+        this.relationLinks.forEach(link => {
+          html += `
+            <line class="relation-link" 
+                  x1="${link.sourceNode.x}" y1="${link.sourceNode.y}"
+                  x2="${link.targetNode.x}" y2="${link.targetNode.y}"
+                  data-source="${link.source}" data-target="${link.target}"/>
+          `;
+        });
+        
+        // Draw nodes
+        this.relationNodes.forEach(node => {
+          const color = '#' + this.categoryColors[node.memory.category].toString(16).padStart(6, '0');
+          const radius = 6 + node.memory.importance * 8;
+          
+          html += `
+            <g class="relation-node cursor-pointer" 
+               onclick="APP.onRelationNodeClick('${node.id}')"
+               transform="translate(${node.x}, ${node.y})">
+              <circle r="${radius}" fill="${color}" fill-opacity="0.8" stroke="${color}" stroke-width="2"/>
+              <text y="${radius + 15}" text-anchor="middle" fill="#999" font-size="10" class="pointer-events-none">
+                ${node.memory.category}
+              </text>
+            </g>
+          `;
+        });
+        
+        svg.innerHTML = html;
+      },
+      
+      onRelationNodeClick(nodeId) {
+        const node = this.relationNodes.find(n => n.id === nodeId);
+        if (!node) return;
+        
+        this.selectedRelationNode = node;
+        
+        const mem = node.memory;
+        const categoryColor = '#' + this.categoryColors[mem.category].toString(16).padStart(6, '0');
+        
+        this.elements.relationNodeCategory.textContent = mem.category;
+        this.elements.relationNodeCategory.style.background = categoryColor + '20';
+        this.elements.relationNodeCategory.style.color = categoryColor;
+        
+        this.elements.relationNodeText.textContent = mem.text;
+        
+        // Show connections
+        const rels = this.memoryRelations[mem.id] || [];
+        const connectionsHtml = rels.map(relId => {
+          const relMem = this.memories.find(m => m.id === relId);
+          if (!relMem) return '';
+          const relColor = '#' + this.categoryColors[relMem.category].toString(16).padStart(6, '0');
+          return `
+            <div class="flex items-center gap-2 p-2 bg-cyber-panel rounded cursor-pointer hover:bg-cyber-border/50"
+                 onclick="APP.openDetail('${relId}')">
+              <span class="w-2 h-2 rounded-full" style="background: ${relColor}"></span>
+              <span class="text-xs text-gray-300 line-clamp-1">${relMem.text}</span>
+            </div>
+          `;
+        }).join('') || '<p class="text-xs text-gray-500">無關聯記憶</p>';
+        
+        this.elements.relationNodeConnections.innerHTML = connectionsHtml;
+        this.elements.relationNodePanel.classList.remove('hidden');
+      },
+      
+      openAddRelationModal() {
+        const sourceMem = this.currentDetailMemory || this.selectedRelationNode?.memory;
+        if (!sourceMem) {
+          this.showToast('請先選擇一個記憶', 'error');
+          return;
+        }
+        
+        this.elements.relationSourceMemory.textContent = sourceMem.text.substring(0, 100) + (sourceMem.text.length > 100 ? '...' : '');
+        
+        // List potential targets (excluding current relations and self)
+        const existingRels = this.memoryRelations[sourceMem.id] || [];
+        const targets = this.memories.filter(m => m.id !== sourceMem.id && !existingRels.includes(m.id));
+        
+        const html = targets.map(m => {
+          const color = '#' + this.categoryColors[m.category].toString(16).padStart(6, '0');
+          return `
+            <div class="flex items-center gap-2 p-2 bg-cyber-panel rounded cursor-pointer hover:bg-cyber-border/50"
+                 onclick="APP.addRelation('${sourceMem.id}', '${m.id}')">
+              <span class="w-2 h-2 rounded-full" style="background: ${color}"></span>
+              <span class="text-xs text-gray-300 line-clamp-1 flex-1">${m.text}</span>
+              <span class="text-xs text-gray-500">${m.category}</span>
+            </div>
+          `;
+        }).join('') || '<p class="text-xs text-gray-500">沒有可關聯的記憶</p>';
+        
+        this.elements.relationTargetList.innerHTML = html;
+        this.elements.addRelationModal.classList.remove('hidden');
+      },
+      
+      addRelation(sourceId, targetId) {
+        if (!this.memoryRelations[sourceId]) {
+          this.memoryRelations[sourceId] = [];
+        }
+        if (!this.memoryRelations[targetId]) {
+          this.memoryRelations[targetId] = [];
+        }
+        
+        // Add bidirectional relation
+        if (!this.memoryRelations[sourceId].includes(targetId)) {
+          this.memoryRelations[sourceId].push(targetId);
+        }
+        if (!this.memoryRelations[targetId].includes(sourceId)) {
+          this.memoryRelations[targetId].push(sourceId);
+        }
+        
+        this.elements.addRelationModal.classList.add('hidden');
+        this.showToast('關聯已添加');
+        this.updateStats();
+        
+        if (this.currentView === 'relation') {
+          this.renderRelationGraph();
+        }
+        
+        // Refresh detail modal if open
+        if (this.currentDetailMemory) {
+          this.renderModalRelations(this.currentDetailMemory.id);
+        }
+      },
+      
+      // ==========================================
+      // 3D Scene (from original)
+      // ==========================================
+      
+      init3DScene() {
+        if (this.scene) {
+          this.update3DScene();
+          return;
+        }
+        
+        const container = document.getElementById('canvas-container');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0a0a0f);
+        this.scene.fog = new THREE.FogExp2(0x0a0a0f, 0.02);
+        
+        this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+        this.camera.position.set(0, 0, 25);
+        
+        this.renderer = new THREE.WebGLRenderer({ 
+          canvas: this.elements.canvas,
+          antialias: true,
+          alpha: true
+        });
+        this.renderer.setSize(width, height);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        
+        this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.05;
+        this.controls.rotateSpeed = 0.5;
+        this.controls.zoomSpeed = 0.8;
+        this.controls.minDistance = 10;
+        this.controls.maxDistance = 50;
+        
+        const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+        this.scene.add(ambientLight);
+        
+        const pointLight = new THREE.PointLight(0x00f0ff, 0.8, 100);
+        pointLight.position.set(0, 0, 0);
+        this.scene.add(pointLight);
+        
+        const purpleLight = new THREE.PointLight(0xa855f7, 0.5, 100);
+        purpleLight.position.set(20, 20, 20);
+        this.scene.add(purpleLight);
+        
+        const coreGeometry = new THREE.SphereGeometry(1.5, 32, 32);
+        const coreMaterial = new THREE.MeshBasicMaterial({
+          color: 0x00f0ff,
+          transparent: true,
+          opacity: 0.3
+        });
+        const core = new THREE.Mesh(coreGeometry, coreMaterial);
+        this.scene.add(core);
+        
+        const glowGeometry = new THREE.SphereGeometry(2, 32, 32);
+        const glowMaterial = new THREE.MeshBasicMaterial({
+          color: 0x00f0ff,
+          transparent: true,
+          opacity: 0.1
+        });
+        const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+        this.scene.add(glow);
+        
+        const particleGeometry = new THREE.BufferGeometry();
+        const particleCount = 500;
+        const positions = new Float32Array(particleCount * 3);
+        
+        for (let i = 0; i < particleCount; i++) {
+          const r = 20 + Math.random() * 15;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          
+          positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+          positions[i * 3 + 2] = r * Math.cos(phi);
+        }
+        
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const particleMaterial = new THREE.PointsMaterial({
+          color: 0x00f0ff,
+          size: 0.05,
+          transparent: true,
+          opacity: 0.4
+        });
+        this.particles = new THREE.Points(particleGeometry, particleMaterial);
+        this.scene.add(this.particles);
+        
+        this.renderer.domElement.addEventListener('mousemove', (e) => this.onMouseMove(e));
+        this.renderer.domElement.addEventListener('click', (e) => this.onCanvasClick(e));
+        
+        this.createMemoryNodes();
+        this.animate();
+      },
+      
+      createMemoryNodes() {
+        Object.values(this.instancedMeshes).forEach(mesh => {
+          this.scene.remove(mesh);
+          mesh.geometry.dispose();
+          mesh.material.dispose();
+        });
+        this.instancedMeshes = {};
+        
+        const memories3D = this.filteredMemories.length > 0 
+          ? this.filteredMemories 
+          : this.memories;
+        
+        if (memories3D.length === 0) return;
+        
+        const byCategory = {};
+        memories3D.forEach(m => {
+          if (!byCategory[m.category]) byCategory[m.category] = [];
+          byCategory[m.category].push(m);
+        });
+        
+        const dummy = new THREE.Object3D();
+        const geometry = new THREE.SphereGeometry(0.3, 16, 16);
+        
+        Object.entries(byCategory).forEach(([category, mems]) => {
+          const material = new THREE.MeshPhongMaterial({
+            color: this.categoryColors[category],
+            shininess: 100,
+            transparent: true,
+            opacity: 0.9
+          });
+          
+          const mesh = new THREE.InstancedMesh(geometry, material, mems.length);
+          mesh.userData.memories = mems;
+          
+          const goldenRatio = (1 + Math.sqrt(5)) / 2;
+          const radius = 8;
+          
+          mems.forEach((mem, i) => {
+            const theta = (i / mems.length) * Math.PI * 2;
+            const phi = Math.acos(1 - 2 * (i + 0.5) / mems.length);
+            const r = radius + (Math.random() - 0.5) * 2;
+            
+            const x = r * Math.sin(phi) * Math.cos(theta);
+            const y = r * Math.sin(phi) * Math.sin(theta);
+            const z = r * Math.cos(phi);
+            
+            dummy.position.set(x, y, z);
+            dummy.lookAt(0, 0, 0);
+            
+            const scale = 0.5 + mem.importance * 0.8;
+            dummy.scale.set(scale, scale, scale);
+            
+            dummy.updateMatrix();
+            mesh.setMatrixAt(i, dummy.matrix);
+          });
+          
+          mesh.instanceMatrix.needsUpdate = true;
+          this.scene.add(mesh);
+          this.instancedMeshes[category] = mesh;
+        });
+        
+        this.createConnections(memories3D);
+      },
+      
+      createConnections(memories) {
+        if (this.connections) {
+          this.scene.remove(this.connections);
+          this.connections.geometry.dispose();
+          this.connections.material.dispose();
+        }
+        
+        const lines = [];
+        const maxConnections = Math.min(memories.length * 2, 100);
+        
+        for (let i = 0; i < maxConnections && i < memories.length; i++) {
+          const m1 = memories[i];
+          const rels = this.memoryRelations[m1.id] || [];
+          
+          rels.forEach(targetId => {
+            const m2 = memories.find(m => m.id === targetId);
+            if (m2) {
+              const idx1 = memories.indexOf(m1);
+              const idx2 = memories.indexOf(m2);
+              
+              const radius = 8;
+              const getPos = (idx) => {
+                const theta = (idx / memories.length) * Math.PI * 2;
+                const phi = Math.acos(1 - 2 * (idx + 0.5) / memories.length);
+                return new THREE.Vector3(
+                  radius * Math.sin(phi) * Math.cos(theta),
+                  radius * Math.sin(phi) * Math.sin(theta),
+                  radius * Math.cos(phi)
+                );
+              };
+              
+              const p1 = getPos(idx1);
+              const p2 = getPos(idx2);
+              
+              lines.push(p1.x, p1.y, p1.z);
+              lines.push(p2.x, p2.y, p2.z);
+            }
+          });
+        }
+        
+        if (lines.length > 0) {
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+          
+          const material = new THREE.LineBasicMaterial({
+            color: 0xa855f7,
+            transparent: true,
+            opacity: 0.2
+          });
+          
+          this.connections = new THREE.LineSegments(geometry, material);
+          this.scene.add(this.connections);
+        }
+      },
+      
+      update3DScene() {
+        if (!this.scene) return;
+        this.createMemoryNodes();
+      },
+      
+      onMouseMove(event) {
+        if (!this.camera || !this.renderer) return;
+        
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        
+        this.raycaster.setFromCamera(this.mouse, this.camera);
+        
+        let hovered = null;
+        Object.values(this.instancedMeshes).forEach(mesh => {
+          const intersection = this.raycaster.intersectObject(mesh);
+          if (intersection.length > 0) {
+            const instanceId = intersection[0].instanceId;
+            hovered = mesh.userData.memories[instanceId];
+          }
+        });
+        
+        if (hovered !== this.hoveredNode) {
+          this.hoveredNode = hovered;
+          this.renderer.domElement.style.cursor = hovered ? 'pointer' : 'default';
+        }
+      },
+      
+      onCanvasClick(event) {
+        if (this.hoveredNode) {
+          this.selectedNode = this.hoveredNode;
+          this.showSelectedMemory(this.hoveredNode);
+        }
+      },
+      
+      showSelectedMemory(memory) {
+        const panel = this.elements.selectedMemoryPanel;
+        const categoryColor = this.categoryColors[memory.category];
+        const hexColor = '#' + categoryColor.toString(16).padStart(6, '0');
+        
+        document.getElementById('selectedCategory').textContent = memory.category;
+        document.getElementById('selectedCategory').style.background = hexColor + '20';
+        document.getElementById('selectedCategory').style.color = hexColor;
+        
+        document.getElementById('selectedText').textContent = memory.text;
+        document.getElementById('selectedScope').textContent = APP.getAgentDisplayName(memory.scope);
+        document.getElementById('selectedDate').textContent = new Date(memory.timestamp).toLocaleDateString('zh-CN');
+        document.getElementById('selectedImportance').textContent = (memory.importance * 100).toFixed(0) + '%';
+        document.getElementById('selectedImportanceBar').style.width = (memory.importance * 100) + '%';
+        
+        panel.classList.remove('hidden');
+      },
+      
+      animate() {
+        this.animationId = requestAnimationFrame(() => this.animate());
+        
+        if (!this.controls) return;
+        
+        this.controls.update();
+        
+        if (this.particles) {
+          this.particles.rotation.y += 0.0005;
+          this.particles.rotation.x += 0.0002;
+        }
+        
+        const time = Date.now() * 0.001;
+        this.scene.children.forEach(child => {
+          if (child.material && child.material.opacity && child.geometry.type === 'SphereGeometry') {
+            if (child.geometry.parameters.radius === 2) {
+              child.material.opacity = 0.1 + Math.sin(time * 2) * 0.05;
+            }
+          }
+        });
+        
+        this.renderer.render(this.scene, this.camera);
+      },
+      
+      // ==========================================
+      // Detail Modal
+      // ==========================================
+      
+      openDetail(id) {
+        const memory = this.memories.find(m => m.id === id);
+        if (!memory) return;
+        
+        this.currentDetailMemory = memory;
+        
+        const categoryColor = this.categoryColors[memory.category];
+        const hexColor = '#' + categoryColor.toString(16).padStart(6, '0');
+        
+        document.getElementById('modalCategory').textContent = memory.category;
+        document.getElementById('modalCategory').style.background = hexColor + '20';
+        document.getElementById('modalCategory').style.color = hexColor;
+        
+        document.getElementById('modalScope').textContent = APP.getAgentDisplayName(memory.scope);
+        document.getElementById('modalText').textContent = memory.text;
+        document.getElementById('modalId').textContent = memory.id;
+        document.getElementById('modalTimestamp').textContent = memory.timestamp;
+        document.getElementById('modalCategoryText').textContent = memory.category;
+        document.getElementById('modalImportance').textContent = (memory.importance * 100).toFixed(0) + '%';
+        document.getElementById('modalImportanceBar').style.width = (memory.importance * 100) + '%';
+        
+        // Load similar memories
+        this.renderModalSimilarList(id);
+        
+        // Load relations
+        this.renderModalRelations(id);
+        
+        this.elements.detailModal.classList.remove('hidden');
+      },
+      
+      renderModalSimilarList(memoryId) {
+        const similar = this.findSimilarMemories(memoryId, 5);
+        
+        const html = similar.map(({ memory, similarity }) => {
+          const simPercent = (similarity * 100).toFixed(1);
+          return `
+            <div class="flex items-center justify-between p-2 bg-cyber-panel rounded cursor-pointer hover:bg-cyber-border/50"
+                 onclick="APP.openDetail('${memory.id}')">
+              <span class="text-xs text-gray-300 line-clamp-1 flex-1">${memory.text}</span>
+              <span class="text-xs font-mono text-cyber-accent-purple ml-2">${simPercent}%</span>
+            </div>
+          `;
+        }).join('') || '<p class="text-xs text-gray-500">無相似記憶</p>';
+        
+        this.elements.modalSimilarList.innerHTML = html;
+      },
+      
+      renderModalRelations(memoryId) {
+        const rels = this.memoryRelations[memoryId] || [];
+        
+        const html = rels.map(relId => {
+          const relMem = this.memories.find(m => m.id === relId);
+          if (!relMem) return '';
+          const color = '#' + this.categoryColors[relMem.category].toString(16).padStart(6, '0');
+          return `
+            <span class="tag-pill cursor-pointer hover:opacity-80" 
+                  style="background: ${color}20; color: ${color}"
+                  onclick="APP.openDetail('${relId}')">
+              ${relMem.category}: ${relMem.text.substring(0, 20)}...
+            </span>
+          `;
+        }).join('') || '<p class="text-xs text-gray-500">無關聯記憶，點擊上方 + 添加關聯</p>';
+        
+        this.elements.modalRelationsList.innerHTML = html;
+      },
+      
+      addNewMemory() {
+        const text = this.elements.newMemoryText.value.trim();
+        if (!text) {
+          this.showToast('請輸入記憶內容', 'error');
+          return;
+        }
+        
+        const memory = {
+          id: `mem-${Date.now()}`,
+          text: text,
+          category: this.elements.newMemoryCategory.value,
+          scope: this.elements.newMemoryScope.value || 'default',
+          importance: parseFloat(this.elements.newMemoryImportance.value),
+          timestamp: new Date().toISOString()
+        };
+        
+        this.memories.unshift(memory);
+        this.memoryEmbeddings[memory.id] = this.generateSimulatedEmbedding(text);
+        this.memoryRelations[memory.id] = [];
+        
+        this.elements.newMemoryText.value = '';
+        this.elements.addMemoryModal.classList.add('hidden');
+        
+        this.applyFilters();
+        this.updateStats();
+        this.renderCategoryChart();
+        this.renderTopScopes();
+        this.renderTimeline();
+        this.renderMemoryGrid();
+        this.updateScopeFilter();
+        
+        if (this.currentView === '3D') {
+          this.update3DScene();
+        } else if (this.currentView === 'relation') {
+          this.renderRelationGraph();
+        }
+        
+        this.showToast('記憶已添加');
+      },
+      
+      showToast(message, type = 'success') {
+        this.elements.toastMessage.textContent = message;
+        this.elements.toast.classList.remove('hidden');
+        
+        setTimeout(() => {
+          this.elements.toast.classList.add('hidden');
+        }, 3000);
+      },
+      
+      showLoading(show) {
+        if (show) {
+          this.elements.searchLoading.classList.remove('hidden');
+        } else {
+          this.elements.searchLoading.classList.add('hidden');
+        }
+      }
+    };
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      APP.init();
+    });
+  </script>
+  
+</body>
+</html>

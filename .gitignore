@@ -1,3 +1,4 @@
 *.html
 # Memory Nexus
 node_modules/
+!*.html
